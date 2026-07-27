@@ -375,7 +375,11 @@ export default function Candidates() {
 
   // RBAC: can a user delete/edit this candidate?
   const canEditCandidate = (cand: Candidate) =>
-    user?.role === "Admin" || cand.recruiterId === user?.id;
+    !isHiringManager && (user?.role === "Admin" || cand.recruiterId === user?.id);
+
+  // Hiring Manager = read-only (no add/edit/delete)
+  const isHiringManager = user?.role === "HiringManager";
+  const isAdmin = user?.role === "Admin";
 
   // SIGNATURE 1: Physical Rubber Stamp Badges
   const renderRubberStamp = (status: ApplicationStatus) => {
@@ -393,7 +397,7 @@ export default function Candidates() {
   };
 
   return (
-    <div className="p-6 lg:p-10 max-w-7xl mx-auto space-y-8 selection:bg-accent-teal/10 selection:text-accent-teal font-sans">
+    <div className="p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto space-y-6 sm:space-y-8 selection:bg-accent-teal/10 selection:text-accent-teal font-sans">
       
       {/* Header Panel */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-rule">
@@ -416,14 +420,21 @@ export default function Candidates() {
             <Download className="w-3.5 h-3.5" />
             <span>EXPT. CSV</span>
           </button>
-          <button
-            onClick={() => { resetForm(); setAddModalOpen(true); }}
-            id="btn-add-candidate"
-            className="flex items-center gap-1.5 px-4 py-2 bg-accent-teal text-white hover:bg-ink rounded-none text-xs font-mono font-bold transition-all shadow-xs cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>FILE APPLICANT</span>
-          </button>
+          {!isHiringManager && (
+            <button
+              onClick={() => { resetForm(); setAddModalOpen(true); }}
+              id="btn-add-candidate"
+              className="flex items-center gap-1.5 px-4 py-2 bg-accent-teal text-white hover:bg-ink rounded-none text-xs font-mono font-bold transition-all shadow-xs cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>FILE APPLICANT</span>
+            </button>
+          )}
+          {isHiringManager && (
+            <span className="px-3 py-1.5 border border-rule text-[10px] font-mono text-ink-muted rounded-none bg-canvas/20">
+              VIEW ONLY
+            </span>
+          )}
         </div>
       </div>
 
@@ -505,8 +516,8 @@ export default function Candidates() {
         </div>
       </div>
 
-      {/* Main Split Grid layout (Folders Catalog & AI Intelligence Details Panel) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      {/* Main Split Grid layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
         
         {/* Candidates List/Catalog View */}
         <div className="lg:col-span-8">
@@ -530,7 +541,7 @@ export default function Candidates() {
             </div>
           ) : viewMode === "catalog" ? (
             /* Signature #3: Default Card Catalog layout of index cards */
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6" id="candidates-grid">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6" id="candidates-grid">
               {filteredCandidates.map((cand) => {
                 const isSelected = selectedCandidate?.id === cand.id;
                 

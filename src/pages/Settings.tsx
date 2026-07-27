@@ -73,7 +73,7 @@ export default function Settings() {
   };
 
   return (
-    <div className="p-6 lg:p-10 max-w-4xl mx-auto space-y-8 selection:bg-accent-teal/10 selection:text-accent-teal font-sans">
+    <div className="p-4 sm:p-6 lg:p-10 max-w-4xl mx-auto space-y-6 sm:space-y-8 selection:bg-accent-teal/10 selection:text-accent-teal font-sans">
       
       {/* Header Panel */}
       <div className="pb-6 border-b border-rule">
@@ -110,7 +110,7 @@ export default function Settings() {
         )}
       </AnimatePresence>
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 items-start">
         
         {/* Left column: Employee Badge */}
         <div className="md:col-span-4 space-y-6">

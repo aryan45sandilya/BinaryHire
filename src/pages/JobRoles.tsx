@@ -52,6 +52,9 @@ export default function JobRoles() {
 
   // Role-based access (derived from user, after all hooks)
   const isAdmin = user?.role === "Admin";
+  const isRecruiter = user?.role === "Recruiter";
+  const isHiringManager = user?.role === "HiringManager";
+  const canManageJobs = isAdmin; // Only Admin can create/edit/delete jobs
 
   useEffect(() => {
     loadJobs();
@@ -220,7 +223,7 @@ export default function JobRoles() {
   };
 
   return (
-    <div className="p-6 lg:p-10 max-w-7xl mx-auto space-y-8 selection:bg-accent-teal/10 selection:text-accent-teal font-sans">
+    <div className="p-4 sm:p-6 lg:p-10 max-w-7xl mx-auto space-y-6 sm:space-y-8 selection:bg-accent-teal/10 selection:text-accent-teal font-sans">
       
       {/* Header Panel */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-rule">
@@ -233,7 +236,7 @@ export default function JobRoles() {
           </p>
         </div>
 
-        {isAdmin && (
+        {canManageJobs ? (
           <button
             onClick={() => { resetForm(); setAddModalOpen(true); }}
             id="btn-add-job"
@@ -242,6 +245,10 @@ export default function JobRoles() {
             <Plus className="w-3.5 h-3.5" />
             <span>PUBLISH NEW JOB SPEC</span>
           </button>
+        ) : (
+          <span className="px-3 py-1.5 border border-rule text-[10px] font-mono text-ink-muted rounded-none bg-canvas/20">
+            {isHiringManager ? "VIEW ONLY" : "READ ACCESS"}
+          </span>
         )}
       </div>
 
@@ -309,7 +316,7 @@ export default function JobRoles() {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8" id="job-postings-grid">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8" id="job-postings-grid">
           {filteredJobs.map((job) => {
             // Apply card index styling
             let borderStyleClass = "ledger-card-index";
@@ -387,7 +394,7 @@ export default function JobRoles() {
                   <span className="text-[9px] text-ink-muted font-mono uppercase font-bold">
                     Posted: {new Date(job.createdAt).toLocaleDateString()}
                   </span>
-                  {isAdmin ? (
+                  {canManageJobs ? (
                     <div className="space-x-2">
                       <button
                         onClick={() => openEditModal(job)}
@@ -403,7 +410,9 @@ export default function JobRoles() {
                       </button>
                     </div>
                   ) : (
-                    <span className="font-mono text-[9px] text-ink-muted italic">View only</span>
+                    <span className="font-mono text-[9px] text-ink-muted italic">
+                      {isHiringManager ? "View only" : "Read access"}
+                    </span>
                   )}
                 </div>
 

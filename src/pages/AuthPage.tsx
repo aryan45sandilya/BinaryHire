@@ -142,7 +142,7 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
             )}
           </AnimatePresence>
 
-          <form onSubmit={handleAuth} className="space-y-4 font-sans" id="auth-form">
+          <form onSubmit={handleAuth} className="space-y-4 font-sans" id="auth-form" autoComplete="off">
             {mode === "register" && (
               <>
                 <div>
@@ -155,6 +155,7 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="e.g. Aryan Sandilya"
+                      autoComplete="off"
                       className="w-full pl-9 pr-4 py-2.5 border border-rule rounded-none bg-canvas text-ink text-xs focus:outline-none focus:border-accent-teal placeholder:text-ink-muted/40"
                     />
                   </div>
@@ -192,11 +193,13 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
               <div className="relative">
                 <Mail className="absolute left-3 top-3 w-4 h-4 text-ink-muted/50" />
                 <input
-                  type="email"
+                  type="text"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@company.com"
+                  autoComplete="off"
+                  name="bh-email-field"
                   className="w-full pl-9 pr-4 py-2.5 border border-rule rounded-none bg-canvas text-ink text-xs focus:outline-none focus:border-accent-teal font-mono placeholder:text-ink-muted/40"
                 />
               </div>
@@ -223,6 +226,8 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
+                  autoComplete="new-password"
+                  name="bh-password-field"
                   className="w-full pl-9 pr-10 py-2.5 border border-rule rounded-none bg-canvas text-ink text-xs focus:outline-none focus:border-accent-teal"
                 />
                 <button

@@ -32,6 +32,13 @@ export default function Sidebar({ currentTab, setCurrentTab, mobileOpen, setMobi
   // Role-based access: only Admin can publish/delete job specs
   const isAdmin = user?.role === "Admin";
 
+  // Role badge config
+  const roleBadge = user?.role === "Admin"
+    ? { label: "ADMIN ACCESS", color: "bg-accent-mustard/20 border-accent-mustard/30 text-accent-mustard" }
+    : user?.role === "HiringManager"
+    ? { label: "HIRING MANAGER", color: "bg-accent-teal/20 border-accent-teal/30 text-accent-teal" }
+    : { label: "RECRUITER", color: "bg-rule/40 border-rule text-ink-muted" };
+
   const handleNav = (tabId: string) => {
     setCurrentTab(tabId);
     setMobileOpen(false);
@@ -96,9 +103,9 @@ export default function Sidebar({ currentTab, setCurrentTab, mobileOpen, setMobi
               <div className="text-[10px] font-mono text-ink-muted truncate">
                 {user.role} • {user.department || "Talent"}
               </div>
-              {isAdmin && (
-                <span className="inline-block mt-0.5 px-1.5 py-0.5 bg-accent-mustard/20 border border-accent-mustard/30 text-accent-mustard font-mono text-[8px] font-bold uppercase tracking-wide">
-                  ADMIN ACCESS
+              {roleBadge && (
+                <span className={`inline-block mt-0.5 px-1.5 py-0.5 border font-mono text-[8px] font-bold uppercase tracking-wide ${roleBadge.color}`}>
+                  {roleBadge.label}
                 </span>
               )}
             </div>
@@ -141,16 +148,16 @@ export default function Sidebar({ currentTab, setCurrentTab, mobileOpen, setMobi
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={{ type: "spring", damping: 25, stiffness: 220 }}
-              className="fixed top-0 bottom-0 left-0 w-72 shadow-2xl z-50"
+              className="fixed top-0 bottom-0 left-0 w-72 shadow-2xl z-50 flex flex-col"
             >
-              <SidebarContent />
-              {/* Close Button on drawer */}
+              {/* Close Button — inside drawer at top right */}
               <button
                 onClick={() => setMobileOpen(false)}
-                className="absolute top-4 right-[-48px] w-10 h-10 bg-surface border border-rule rounded-none flex items-center justify-center text-ink shadow-md"
+                className="absolute top-3 right-3 z-10 w-8 h-8 bg-canvas border border-rule rounded-none flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface transition-all"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
+              <SidebarContent />
             </motion.div>
           </div>
         )}

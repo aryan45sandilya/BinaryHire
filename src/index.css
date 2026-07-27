@@ -170,3 +170,54 @@ select option {
 input[type="date"]::-webkit-calendar-picker-indicator {
   filter: invert(1);
 }
+
+/* ── GLOBAL MOBILE RESPONSIVE OVERRIDES ──────────────────────────────────── */
+
+/* Filters toolbar — stack on mobile */
+@media (max-width: 640px) {
+  #filters-toolbar {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+
+  /* Header strip breadcrumb */
+  .lp-nav-inner { padding: 0 16px; }
+
+  /* Candidate table — horizontal scroll on mobile */
+  #candidates-table { font-size: 11px; }
+
+  /* Job cards full width on mobile */
+  #job-postings-grid { grid-template-columns: 1fr !important; }
+
+  /* Stats counter strip — 2 cols on mobile */
+  .grid-cols-2.lg\:grid-cols-4 { grid-template-columns: repeat(2, 1fr); }
+
+  /* Dashboard week planner binder rings — hide on mobile */
+  .absolute.top-\[-10px\] { display: none; }
+
+  /* Modals — full width on mobile */
+  .max-w-2xl { max-width: calc(100vw - 32px) !important; }
+  .max-w-sm { max-width: calc(100vw - 32px) !important; }
+
+  /* Shrink modal padding on mobile */
+  .p-6.md\:p-8 { padding: 16px !important; }
+
+  /* AuthPage left panel — hide on mobile to save space */
+  .bg-accent-teal.p-8.md\:p-12 { display: none; }
+
+  /* Fix overflow on header */
+  header { overflow: hidden; }
+
+  /* Sidebar user footer */
+  #sidebar-user-footer { padding: 12px; }
+}
+
+/* Tablet breakpoint fixes */
+@media (max-width: 1024px) {
+  /* Dashboard 12-col grid stack */
+  .lg\:col-span-7 { grid-column: span 12 !important; }
+  .lg\:col-span-5 { grid-column: span 12 !important; }
+  .lg\:col-span-8 { grid-column: span 12 !important; }
+  .lg\:col-span-4 { grid-column: span 12 !important; }
+}

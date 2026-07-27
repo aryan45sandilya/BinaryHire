@@ -640,6 +640,72 @@ const LP_CSS = `
   }
 
   .lp-footer-links a:hover { color: #F2EDE4; }
+
+  /* ── MOBILE RESPONSIVE ─────────────────────────────── */
+  @media (max-width: 640px) {
+
+    /* NAV */
+    .lp-nav { padding: 14px 20px; }
+    .lp-logo { font-size: 18px; }
+    .lp-btn-ghost { padding: 7px 12px; font-size: 13px; }
+    .lp-btn-primary { padding: 7px 12px; font-size: 13px; }
+
+    /* HERO */
+    .lp-hero { padding: 48px 20px 40px; gap: 40px; }
+    .lp-hero-h1 { font-size: 36px; letter-spacing: -1px; }
+    .lp-hero-sub { font-size: 15px; }
+    .lp-btn-lime { padding: 10px 20px; font-size: 14px; }
+    .lp-hero-actions { flex-direction: column; align-items: flex-start; }
+
+    /* SCORECARD — hide on very small screens, it overflows */
+    .lp-scorecard { display: none; }
+
+    /* PIPELINE */
+    .lp-pipeline-section { padding: 48px 20px; }
+    .lp-candidate-row { grid-template-columns: 100px 1fr auto; gap: 10px; padding: 10px 12px; }
+    .lp-cand-name { font-size: 13px; }
+
+    /* STATS */
+    .lp-stats-section { padding: 48px 20px; }
+    .lp-stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .lp-stat-cell { padding: 24px 18px; }
+    .lp-stat-num { font-size: 42px; }
+
+    /* CASES */
+    .lp-cases-section { padding: 48px 20px; }
+    .lp-cases-grid { grid-template-columns: 1fr; }
+    .lp-casefile { padding: 20px; }
+    .lp-casefile-ghost { font-size: 64px; }
+    .lp-casefile.primary .lp-casefile-title { font-size: 20px; }
+
+    /* FAQ */
+    .lp-faq-section { padding: 48px 20px; }
+    .lp-faq-trigger { padding: 16px 18px; }
+    .lp-faq-q { font-size: 14px; }
+    .lp-faq-body { padding: 0 18px 16px; }
+
+    /* CTA */
+    .lp-cta-section { padding: 60px 20px; }
+    .lp-cta-h2 { font-size: 28px; }
+    .lp-cta-sub { font-size: 14px; }
+    .lp-cta-actions { flex-direction: column; align-items: center; }
+
+    /* FOOTER */
+    .lp-footer { padding: 20px; flex-direction: column; text-align: center; }
+
+    /* SECTION HEADINGS */
+    .lp-section-h2 { font-size: 24px; margin-bottom: 28px; }
+  }
+
+  @media (max-width: 900px) and (min-width: 641px) {
+    .lp-nav { padding: 16px 28px; }
+    .lp-pipeline-section { padding: 60px 28px; }
+    .lp-stats-section { padding: 60px 28px; }
+    .lp-cases-section { padding: 60px 28px; }
+    .lp-faq-section { padding: 60px 28px; }
+    .lp-cta-section { padding: 72px 28px; }
+    .lp-footer { padding: 24px 28px; }
+  }
 `;
 
 // ── ScoreBar ─────────────────────────────────────────────────────────────────

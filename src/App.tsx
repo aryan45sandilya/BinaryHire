@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import LandingPage from "./pages/LandingPage";
 import AuthPage from "./pages/AuthPage";
@@ -185,10 +185,18 @@ function AppContent() {
               </div>
             )}
 
-            {/* Workspace Pill */}
-            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-accent-teal text-white rounded-none text-xs font-bold font-mono">
+            {/* Workspace Pill — role aware */}
+            <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-none text-xs font-bold font-mono ${
+              user?.role === "Admin"
+                ? "bg-accent-teal text-white"
+                : user?.role === "HiringManager"
+                ? "bg-surface border border-accent-mustard/40 text-accent-mustard"
+                : "bg-surface border border-rule text-ink-muted"
+            }`}>
               <Sparkles className="w-3.5 h-3.5 text-accent-mustard" />
-              <span>Standard Portal</span>
+              <span>
+                {user?.role === "Admin" ? "Admin Portal" : user?.role === "HiringManager" ? "Hiring Manager" : "Recruiter Portal"}
+              </span>
             </div>
           </div>
         </header>

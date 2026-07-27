@@ -20,13 +20,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Persistent login on boot
+    // Persistent login on boot — validate token is still fresh
     const storedToken = localStorage.getItem("bh_token");
     const storedUser = localStorage.getItem("bh_user");
 
     if (storedToken && storedUser) {
-      setToken(storedToken);
-      setUser(JSON.parse(storedUser));
+      try {
+        // Decode JWT payload to check expiry
+        const payloadBase64 = storedToken.split(".")[1];
+        const payload = JSON.parse(atob(payloadBase64));
+        const now = Math.floor(Date.now() / 1000);
+
+        if (payload.exp && payload.exp < now) {
+          // Token expired — clear everything
+          localStorage.removeItem("bh_token");
+          localStorage.removeItem("bh_user");
+          setLoading(false);
+          return;
+        }
+
+        setToken(storedToken);
+        setUser(JSON.parse(storedUser));
+      } catch {
+        // Corrupt token — clear it
+        localStorage.removeItem("bh_token");
+        localStorage.removeItem("bh_user");
+      }
     }
     setLoading(false);
   }, []);
