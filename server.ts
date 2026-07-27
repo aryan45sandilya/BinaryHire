@@ -242,7 +242,7 @@ function addLog(userId: string, userName: string, action: string, targetType: an
 
 // Setup Express
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 
