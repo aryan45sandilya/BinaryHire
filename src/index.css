@@ -1,0 +1,172 @@
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Bebas+Neue&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Space Grotesk", Georgia, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-display: "Bebas Neue", "Space Grotesk", sans-serif;
+
+  /* BinaryHire Dark — Vermillion + Acid Lime */
+  --color-canvas:        #0D0D0D;
+  --color-surface:       #141414;
+  --color-ink:           #F2EDE4;
+  --color-ink-muted:     #8A8178;
+  --color-accent-teal:   #E8401C;
+  --color-accent-mustard:#C5F135;
+  --color-success-moss:  #C5F135;
+  --color-danger-brick:  #FF5C3A;
+  --color-rule:          #2A2A2A;
+  --color-warm-bg:       #0D0D0D;
+}
+
+/* Custom Scrollbar and Layout Adjustments */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0D0D0D;
+}
+::-webkit-scrollbar-thumb {
+  background: #2A2A2A;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #8A8178;
+}
+
+body {
+  background-color: #0D0D0D;
+  color: #F2EDE4;
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+/* Rubber Ink Stamp Badge Styling */
+.ledger-stamp {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  font-size: 0.65rem;
+  border-radius: 1px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  mix-blend-mode: normal;
+  transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.stamp-interviewing {
+  color: #C5F135;
+  border: 1.5px dashed #C5F135;
+  transform: rotate(-1.5deg);
+}
+
+.stamp-applied {
+  color: #F2EDE4;
+  border: 1.5px dotted #8A8178;
+  transform: rotate(2deg);
+}
+
+.stamp-offered {
+  color: #C5F135;
+  border: 2px double #C5F135;
+  transform: rotate(-2.5deg);
+}
+
+.stamp-rejected {
+  color: #FF5C3A;
+  border: 1.5px solid #FF5C3A;
+  transform: rotate(3deg);
+}
+
+/* Hand-ruled ledger lines */
+.ledger-ruled-y {
+  background-image: linear-gradient(#2A2A2A 1px, transparent 1px);
+  background-size: 100% 2.5rem;
+}
+
+.ledger-border {
+  border: 1px solid #2A2A2A;
+}
+
+.ledger-card-index {
+  background-color: #141414;
+  border: 1px solid #2A2A2A;
+  box-shadow: 2px 2px 0px rgba(0,0,0,0.4);
+  border-radius: 2px;
+  position: relative;
+}
+
+.ledger-card-index::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background-color: #E8401C;
+}
+
+.ledger-card-index-mustard::before {
+  background-color: #C5F135;
+}
+
+.ledger-card-index-moss::before {
+  background-color: #C5F135;
+}
+
+.ledger-card-index-brick::before {
+  background-color: #FF5C3A;
+}
+
+/* ── DARK THEME INPUT / FORM OVERRIDES ────────────────────────────────────── */
+/* Make all inputs/selects/textareas use dark bg by default */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,
+textarea {
+  background-color: #0D0D0D !important;
+  color: #F2EDE4 !important;
+  border-color: #2A2A2A;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+select:focus,
+textarea:focus {
+  background-color: #141414 !important;
+  border-color: #E8401C !important;
+  outline: none;
+}
+input::placeholder,
+textarea::placeholder {
+  color: #4A4540 !important;
+}
+/* Fix select dropdown options */
+select option {
+  background-color: #141414;
+  color: #F2EDE4;
+}
+
+/* Fix any remaining bg-white Tailwind classes that slip through */
+.bg-white {
+  background-color: #141414 !important;
+}
+.focus\:bg-white:focus {
+  background-color: #1A1A1A !important;
+}
+.hover\:bg-canvas\/30:hover {
+  background-color: rgba(13,13,13,0.6) !important;
+}
+
+/* Animate-pulse skeleton override for dark bg */
+.animate-pulse .bg-canvas {
+  background-color: #1E1E1E !important;
+}
+
+/* Date input calendar icon color fix */
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}

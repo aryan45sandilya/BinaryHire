@@ -1,0 +1,6 @@
+{
+  "name": "BinaryHire",
+  "description": "A portfolio-grade Recruitment Management Platform featuring full-stack authentication, job candidate tracking, and server-side Gemini-powered smart resume screening.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
