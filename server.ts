@@ -3,6 +3,25 @@ import path from "path";
 import fs from "fs";
 import crypto from "crypto";
 import { config as loadEnv } from "dotenv";
+import multer from "multer";
+import { createRequire } from "module";
+const require = createRequire(import.meta.url);
+// PDF text extraction using pdfjs-dist (Node.js compatible)
+async function extractPdfText(buffer: Buffer): Promise<string> {
+  const pdfjsLib = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buffer) });
+  const pdf = await loadingTask.promise;
+  let fullText = "";
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const content = await page.getTextContent();
+    const pageText = content.items
+      .map((item: any) => ("str" in item ? item.str : ""))
+      .join(" ");
+    fullText += pageText + "\n";
+  }
+  return fullText.replace(/\s+/g, " ").trim();
+}
 import { Groq } from "groq-sdk";
 import { createServer as createViteServer } from "vite";
 
@@ -243,6 +262,19 @@ function addLog(userId: string, userName: string, action: string, targetType: an
 // Setup Express
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// Multer — memory storage for PDF parsing (no disk write needed)
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB max
+  fileFilter: (_req, file, cb) => {
+    if (file.mimetype === "application/pdf") {
+      cb(null, true);
+    } else {
+      cb(new Error("Only PDF files are allowed"));
+    }
+  },
+});
 
 app.use(express.json());
 
@@ -579,6 +611,32 @@ app.post("/api/candidates/:id/favorite", authenticate, (req: any, res) => {
 app.get("/api/logs", authenticate, (req, res) => {
   const db = getDB();
   res.json(db.logs);
+});
+
+// ================= RESUME UPLOAD ENDPOINT =================
+
+app.post("/api/upload/resume", authenticate, upload.single("resume"), async (req: any, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: "No PDF file uploaded" });
+    }
+
+    // Parse PDF buffer → extract text
+    const extractedText = await extractPdfText(req.file.buffer);
+
+    if (!extractedText || extractedText.length < 50) {
+      return res.status(400).json({ error: "Could not extract readable text from this PDF. Try a text-based PDF (not scanned image)." });
+    }
+
+    res.json({
+      success: true,
+      text: extractedText,
+      fileName: req.file.originalname,
+    });
+  } catch (err: any) {
+    console.error("PDF parse error:", err);
+    res.status(500).json({ error: "Failed to parse PDF. Make sure it's a valid text-based PDF." });
+  }
 });
 
 // ================= AI CAPABILITIES (GEMINI) =================

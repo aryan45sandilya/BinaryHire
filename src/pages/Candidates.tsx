@@ -70,6 +70,10 @@ export default function Candidates() {
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState("");
 
+  // PDF upload state
+  const [pdfUploading, setPdfUploading] = useState(false);
+  const [pdfFileName, setPdfFileName] = useState("");
+
   useEffect(() => {
     loadData();
   }, []);
@@ -279,6 +283,38 @@ export default function Candidates() {
     setFormInterviewDate("");
     setFormErrors({});
     setSubmitError("");
+    setPdfFileName("");
+  };
+
+  // PDF Upload handler
+  const handlePdfUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.type !== "application/pdf") {
+      setFormErrors(p => ({ ...p, resume: "Only PDF files are allowed." }));
+      return;
+    }
+    try {
+      setPdfUploading(true);
+      setPdfFileName(file.name);
+      const formData = new FormData();
+      formData.append("resume", file);
+      const token = localStorage.getItem("bh_token");
+      const response = await fetch("/api/upload/resume", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData,
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Upload failed");
+      setFormResume(data.text);
+      setFormErrors(p => ({ ...p, resume: "" }));
+    } catch (err: any) {
+      setFormErrors(p => ({ ...p, resume: err.message || "PDF upload failed." }));
+      setPdfFileName("");
+    } finally {
+      setPdfUploading(false);
+    }
   };
 
   // Validate candidate form fields
@@ -1087,16 +1123,28 @@ export default function Candidates() {
                   </div>
                 )}
 
-                {/* Resume copy Paste text */}
+                {/* Resume — PDF Upload + manual paste (Add Modal) */}
                 <div className="md:col-span-2">
-                  <label className="block font-mono font-bold text-ink mb-1 uppercase text-[10px]">Resume Copy Paste</label>
+                  <label className="block font-mono font-bold text-ink mb-2 uppercase text-[10px]">Resume</label>
+                  <div className="flex items-center gap-3 mb-2">
+                    <label className={`flex items-center gap-2 px-3 py-2 border cursor-pointer text-[10px] font-mono font-bold transition-all ${pdfUploading ? "border-rule text-ink-muted" : "border-accent-teal text-accent-teal hover:bg-accent-teal/10"}`}>
+                      {pdfUploading
+                        ? <span className="w-3 h-3 border-2 border-accent-teal/30 border-t-accent-teal rounded-full animate-spin" />
+                        : <FileText className="w-3.5 h-3.5" />
+                      }
+                      <span>{pdfUploading ? "EXTRACTING..." : "UPLOAD PDF"}</span>
+                      <input type="file" accept=".pdf" className="hidden" onChange={handlePdfUpload} disabled={pdfUploading} />
+                    </label>
+                    {pdfFileName && <span className="text-[10px] font-mono text-accent-mustard truncate max-w-[180px]">✓ {pdfFileName}</span>}
+                  </div>
                   <textarea
                     rows={4}
                     value={formResume}
                     onChange={(e) => setFormResume(e.target.value)}
-                    placeholder="Paste candidate resume credentials..."
-                    className="w-full px-3 py-2 border border-rule rounded-none bg-canvas/20 focus:bg-white text-xs focus:outline-none font-mono"
+                    placeholder="Upload PDF above or manually paste resume text here..."
+                    className="w-full px-3 py-2 border border-rule rounded-none bg-canvas text-ink text-xs focus:outline-none focus:border-accent-teal font-mono placeholder:text-ink-muted/40"
                   />
+                  {formErrors.resume && <p className="text-danger-brick text-[10px] font-mono mt-1">{formErrors.resume}</p>}
                 </div>
 
                 {/* Feedbacks and recruiter notes */}
@@ -1269,14 +1317,27 @@ export default function Candidates() {
                 )}
 
                 {/* Notes and resume */}
+                {/* Resume — PDF Upload + manual paste (Edit Modal) */}
                 <div className="md:col-span-2">
-                  <label className="block font-mono font-bold text-ink mb-1 uppercase text-[10px]">Resume Copy Paste</label>
+                  <label className="block font-mono font-bold text-ink mb-2 uppercase text-[10px]">Resume</label>
+                  <div className="flex items-center gap-3 mb-2">
+                    <label className={`flex items-center gap-2 px-3 py-2 border cursor-pointer text-[10px] font-mono font-bold transition-all ${pdfUploading ? "border-rule text-ink-muted" : "border-accent-teal text-accent-teal hover:bg-accent-teal/10"}`}>
+                      {pdfUploading
+                        ? <span className="w-3 h-3 border-2 border-accent-teal/30 border-t-accent-teal rounded-full animate-spin" />
+                        : <FileText className="w-3.5 h-3.5" />
+                      }
+                      <span>{pdfUploading ? "EXTRACTING..." : "UPLOAD PDF"}</span>
+                      <input type="file" accept=".pdf" className="hidden" onChange={handlePdfUpload} disabled={pdfUploading} />
+                    </label>
+                    {pdfFileName && <span className="text-[10px] font-mono text-accent-mustard truncate max-w-[180px]">✓ {pdfFileName}</span>}
+                  </div>
                   <textarea
                     rows={4}
                     value={formResume}
                     onChange={(e) => setFormResume(e.target.value)}
-                    className="w-full px-3 py-2 border border-rule rounded-none bg-canvas/20 focus:bg-white text-xs focus:outline-none font-mono"
+                    className="w-full px-3 py-2 border border-rule rounded-none bg-canvas text-ink text-xs focus:outline-none focus:border-accent-teal font-mono"
                   />
+                  {formErrors.resume && <p className="text-danger-brick text-[10px] font-mono mt-1">{formErrors.resume}</p>}
                 </div>
                 <div className="md:col-span-2">
                   <label className="block font-mono font-bold text-ink mb-1 uppercase text-[10px]">Internal Notes</label>
