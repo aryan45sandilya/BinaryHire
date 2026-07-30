@@ -4,9 +4,8 @@ import fs from "fs";
 import crypto from "crypto";
 import { config as loadEnv } from "dotenv";
 import multer from "multer";
-import { createRequire } from "module";
-const require = createRequire(import.meta.url);
-// PDF text extraction using pdfjs-dist (Node.js compatible)
+
+// PDF text extraction using pdfjs-dist (ESM native)
 async function extractPdfText(buffer: Buffer): Promise<string> {
   const pdfjsLib = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buffer) });
