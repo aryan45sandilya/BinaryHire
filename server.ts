@@ -5,21 +5,37 @@ import crypto from "crypto";
 import { config as loadEnv } from "dotenv";
 import multer from "multer";
 
-// PDF text extraction using pdfjs-dist (ESM native)
+// PDF text extraction — inline implementation without dynamic import
 async function extractPdfText(buffer: Buffer): Promise<string> {
-  const pdfjsLib = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buffer) });
-  const pdf = await loadingTask.promise;
-  let fullText = "";
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i);
-    const content = await page.getTextContent();
-    const pageText = content.items
-      .map((item: any) => ("str" in item ? item.str : ""))
-      .join(" ");
-    fullText += pageText + "\n";
+  try {
+    // Try to extract text using simple PDF parsing
+    const text = buffer.toString("latin1");
+    // Extract readable text from PDF binary
+    const textMatches = text.match(/\(([^)]+)\)/g) || [];
+    const extracted = textMatches
+      .map(m => m.slice(1, -1))
+      .filter(t => t.length > 2 && /[a-zA-Z]/.test(t))
+      .join(" ")
+      .replace(/\\n/g, "\n")
+      .replace(/\\t/g, " ")
+      .trim();
+    
+    if (extracted.length > 100) return extracted;
+    
+    // Fallback: try UTF-8 stream extraction
+    const utf8 = buffer.toString("utf8");
+    const streamMatches = utf8.match(/stream[\s\S]*?endstream/g) || [];
+    const streamText = streamMatches
+      .map(s => s.replace(/stream|endstream/g, ""))
+      .join(" ")
+      .replace(/[^\x20-\x7E\n]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    
+    return streamText.length > 50 ? streamText : "Could not extract text from this PDF. Please paste the resume text manually.";
+  } catch {
+    return "Could not extract text from this PDF. Please paste the resume text manually.";
   }
-  return fullText.replace(/\s+/g, " ").trim();
 }
 import { Groq } from "groq-sdk";
 import { createServer as createViteServer } from "vite";
