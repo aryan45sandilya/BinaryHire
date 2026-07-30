@@ -11,6 +11,10 @@ import {
   ChevronRight
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import {
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
+  PieChart, Pie, Cell, Legend
+} from "recharts";
 
 interface Log {
   id: string;
@@ -546,6 +550,92 @@ export default function Dashboard({ onNavigate, onOpenCandidateModal, onOpenJobM
           </div>
         </div>
 
+      </div>
+
+      {/* ── CHARTS & VISUALIZATIONS ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        {/* Bar Chart — Pipeline stage distribution */}
+        <div className="bg-surface border border-rule p-5">
+          <div className="flex items-center gap-2 pb-3 border-b border-rule mb-4">
+            <Activity className="w-4 h-4 text-accent-teal" />
+            <h3 className="font-serif text-sm font-bold text-ink">Pipeline Distribution</h3>
+            <span className="ml-auto font-mono text-[9px] text-ink-muted font-bold bg-canvas px-2 py-0.5 border border-rule">
+              BAR CHART
+            </span>
+          </div>
+          <ResponsiveContainer width="100%" height={200}>
+            <BarChart
+              data={[
+                { stage: "Applied",     count: candidates.filter(c => c.applicationStatus === "Applied").length },
+                { stage: "Screening",   count: candidates.filter(c => c.applicationStatus === "Screening").length },
+                { stage: "Interview",   count: candidates.filter(c => c.applicationStatus === "Interviewing").length },
+                { stage: "Offered",     count: candidates.filter(c => c.applicationStatus === "Offered").length },
+                { stage: "Rejected",    count: candidates.filter(c => c.applicationStatus === "Rejected").length },
+              ]}
+              margin={{ top: 4, right: 8, left: -20, bottom: 0 }}
+            >
+              <XAxis dataKey="stage" tick={{ fontSize: 9, fontFamily: "IBM Plex Mono", fill: "#8A8178" }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fontSize: 9, fontFamily: "IBM Plex Mono", fill: "#8A8178" }} axisLine={false} tickLine={false} allowDecimals={false} />
+              <Tooltip
+                contentStyle={{ background: "#141414", border: "1px solid #2A2A2A", borderRadius: 0, fontSize: 11, fontFamily: "IBM Plex Mono" }}
+                labelStyle={{ color: "#F2EDE4" }}
+                itemStyle={{ color: "#E8401C" }}
+                cursor={{ fill: "rgba(232,64,28,0.06)" }}
+              />
+              <Bar dataKey="count" fill="#E8401C" radius={[2,2,0,0]} maxBarSize={36} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+
+        {/* Pie Chart — Status breakdown */}
+        <div className="bg-surface border border-rule p-5">
+          <div className="flex items-center gap-2 pb-3 border-b border-rule mb-4">
+            <Users className="w-4 h-4 text-accent-mustard" />
+            <h3 className="font-serif text-sm font-bold text-ink">Status Breakdown</h3>
+            <span className="ml-auto font-mono text-[9px] text-ink-muted font-bold bg-canvas px-2 py-0.5 border border-rule">
+              PIE CHART
+            </span>
+          </div>
+          {candidates.length === 0 ? (
+            <div className="h-[200px] flex items-center justify-center text-ink-muted font-mono text-xs">
+              No candidate data yet.
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height={200}>
+              <PieChart>
+                <Pie
+                  data={[
+                    { name: "Applied",     value: candidates.filter(c => c.applicationStatus === "Applied").length },
+                    { name: "Screening",   value: candidates.filter(c => c.applicationStatus === "Screening").length },
+                    { name: "Interviewing",value: candidates.filter(c => c.applicationStatus === "Interviewing").length },
+                    { name: "Offered",     value: candidates.filter(c => c.applicationStatus === "Offered").length },
+                    { name: "Rejected",    value: candidates.filter(c => c.applicationStatus === "Rejected").length },
+                  ].filter(d => d.value > 0)}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={45}
+                  outerRadius={75}
+                  paddingAngle={3}
+                  dataKey="value"
+                >
+                  {["#E8401C","#C5F135","#F2EDE4","#8A8178","#FF5C3A"].map((color, i) => (
+                    <Cell key={i} fill={color} />
+                  ))}
+                </Pie>
+                <Tooltip
+                  contentStyle={{ background: "#141414", border: "1px solid #2A2A2A", borderRadius: 0, fontSize: 11, fontFamily: "IBM Plex Mono" }}
+                  itemStyle={{ color: "#F2EDE4" }}
+                />
+                <Legend
+                  iconType="circle"
+                  iconSize={8}
+                  formatter={(value) => <span style={{ fontSize: 9, fontFamily: "IBM Plex Mono", color: "#8A8178" }}>{value}</span>}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+          )}
+        </div>
       </div>
 
       {/* Co-Pilot AI Advisor (Calm, strategic, premium ledger design) */}

@@ -7,6 +7,7 @@ import Dashboard from "./pages/Dashboard";
 import Candidates from "./pages/Candidates";
 import JobRoles from "./pages/JobRoles";
 import Settings from "./pages/Settings";
+import CandidateProfile from "./pages/CandidateProfile";
 import { Menu, Bell, Search, Sparkles, Terminal } from "lucide-react";
 
 function AppContent() {
@@ -15,9 +16,18 @@ function AppContent() {
   // Navigation tabs state
   const [currentTab, setCurrentTab] = useState("dashboard");
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  // Candidate profile view state
+  const [profileCandidateId, setProfileCandidateId] = useState<string | null>(null);
   
   // Auth state toggles for landing pages
   const [authView, setAuthView] = useState<"landing" | "login" | "register">("landing");
+
+  // Reset profile view when switching away from candidates tab
+  const handleTabChange = (tab: string) => {
+    if (tab !== "candidates") setProfileCandidateId(null);
+    setCurrentTab(tab);
+  };
 
   // Notifications drawer simulation
   const [showNotifications, setShowNotifications] = useState(false);
@@ -108,7 +118,18 @@ function AppContent() {
           />
         );
       case "candidates":
-        return <Candidates />;
+        return profileCandidateId ? (
+          <CandidateProfile
+            candidateId={profileCandidateId}
+            onBack={() => setProfileCandidateId(null)}
+            onEdit={() => {
+              setProfileCandidateId(null);
+              setCurrentTab("candidates");
+            }}
+          />
+        ) : (
+          <Candidates onViewProfile={(id) => setProfileCandidateId(id)} />
+        );
       case "jobs":
         return <JobRoles />;
       case "settings":
@@ -124,7 +145,7 @@ function AppContent() {
       {/* Sidebar Navigation */}
       <Sidebar 
         currentTab={currentTab} 
-        setCurrentTab={setCurrentTab} 
+        setCurrentTab={handleTabChange} 
         mobileOpen={mobileSidebarOpen} 
         setMobileOpen={setMobileSidebarOpen}
       />

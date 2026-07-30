@@ -449,7 +449,18 @@ app.put("/api/auth/settings", authenticate, (req: any, res) => {
 
 app.get("/api/jobs", (req, res) => {
   const db = getDB();
-  res.json(db.jobs);
+  const page = parseInt(req.query.page as string) || 1;
+  const limit = parseInt(req.query.limit as string) || 0; // 0 = all
+  if (limit === 0) return res.json(db.jobs);
+  const start = (page - 1) * limit;
+  const paginated = db.jobs.slice(start, start + limit);
+  res.json({
+    data: paginated,
+    total: db.jobs.length,
+    page,
+    limit,
+    totalPages: Math.ceil(db.jobs.length / limit),
+  });
 });
 
 app.post("/api/jobs", authenticate, (req: any, res) => {
@@ -515,7 +526,18 @@ app.delete("/api/jobs/:id", authenticate, (req: any, res) => {
 
 app.get("/api/candidates", (req, res) => {
   const db = getDB();
-  res.json(db.candidates);
+  const page = parseInt(req.query.page as string) || 1;
+  const limit = parseInt(req.query.limit as string) || 0; // 0 = all
+  if (limit === 0) return res.json(db.candidates);
+  const start = (page - 1) * limit;
+  const paginated = db.candidates.slice(start, start + limit);
+  res.json({
+    data: paginated,
+    total: db.candidates.length,
+    page,
+    limit,
+    totalPages: Math.ceil(db.candidates.length / limit),
+  });
 });
 
 app.post("/api/candidates", authenticate, (req: any, res) => {

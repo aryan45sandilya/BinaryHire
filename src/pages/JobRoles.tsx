@@ -22,6 +22,12 @@ export default function JobRoles() {
   const [jobs, setJobs] = useState<JobRole[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalJobs, setTotalJobs] = useState(0);
+  const PAGE_SIZE = 8;
+
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilterJobs, setStatusFilterJobs] = useState<string>("All");
@@ -58,13 +64,21 @@ export default function JobRoles() {
 
   useEffect(() => {
     loadJobs();
-  }, []);
+  }, [currentPage]);
 
   const loadJobs = async () => {
     try {
       setLoading(true);
-      const data = await apiFetch("/api/jobs");
-      setJobs(data);
+      const data = await apiFetch(`/api/jobs?page=${currentPage}&limit=${PAGE_SIZE}`);
+      if (data && data.data) {
+        setJobs(data.data);
+        setTotalPages(data.totalPages || 1);
+        setTotalJobs(data.total || 0);
+      } else {
+        setJobs(data);
+        setTotalPages(1);
+        setTotalJobs(data.length || 0);
+      }
     } catch (err) {
       console.error("Failed to load jobs list:", err);
     } finally {
@@ -419,6 +433,44 @@ export default function JobRoles() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* ── Pagination Controls ── */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between pt-2">
+          <span className="font-mono text-[10px] text-ink-muted">
+            Page {currentPage} of {totalPages} · {totalJobs} total specs
+          </span>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+              className="px-3 py-1.5 border border-rule bg-surface text-xs font-mono font-bold text-ink-muted hover:text-ink hover:border-ink disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+            >
+              ← PREV
+            </button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map(pg => (
+              <button
+                key={pg}
+                onClick={() => setCurrentPage(pg)}
+                className={`w-8 h-8 border text-xs font-mono font-bold transition-all ${
+                  pg === currentPage
+                    ? "border-accent-teal bg-accent-teal text-white"
+                    : "border-rule bg-surface text-ink-muted hover:text-ink hover:border-ink"
+                }`}
+              >
+                {pg}
+              </button>
+            ))}
+            <button
+              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
+              className="px-3 py-1.5 border border-rule bg-surface text-xs font-mono font-bold text-ink-muted hover:text-ink hover:border-ink disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+            >
+              NEXT →
+            </button>
+          </div>
         </div>
       )}
 

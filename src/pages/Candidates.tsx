@@ -19,12 +19,18 @@ import {
 import { motion, AnimatePresence } from "motion/react";
 import { Candidate, JobRole, ApplicationStatus, AIScreenResult } from "../types";
 
-export default function Candidates() {
+export default function Candidates({ onViewProfile }: { onViewProfile?: (id: string) => void }) {
   const { apiFetch, user } = useAuth();
   
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [jobs, setJobs] = useState<JobRole[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalCandidates, setTotalCandidates] = useState(0);
+  const PAGE_SIZE = 10;
 
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState("");
@@ -76,16 +82,25 @@ export default function Candidates() {
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [currentPage]);
 
   const loadData = async () => {
     try {
       setLoading(true);
       const [candData, jobData] = await Promise.all([
-        apiFetch("/api/candidates"),
+        apiFetch(`/api/candidates?page=${currentPage}&limit=${PAGE_SIZE}`),
         apiFetch("/api/jobs")
       ]);
-      setCandidates(candData);
+      // Handle paginated response
+      if (candData && candData.data) {
+        setCandidates(candData.data);
+        setTotalPages(candData.totalPages || 1);
+        setTotalCandidates(candData.total || 0);
+      } else {
+        setCandidates(candData);
+        setTotalPages(1);
+        setTotalCandidates(candData.length || 0);
+      }
       setJobs(jobData);
       if (jobData.length > 0) {
         setScreeningJobId(jobData[0].id);
@@ -388,7 +403,12 @@ export default function Candidates() {
     document.body.removeChild(link);
   };
 
-  // Search and Filter implementation
+  // Search and Filter implementation — reset to page 1 on filter change
+  const handleFilterChange = (fn: () => void) => {
+    fn();
+    setCurrentPage(1);
+  };
+
   const filteredCandidates = candidates.filter(c => {
     const matchesSearch = c.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
                           c.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -642,32 +662,42 @@ export default function Candidates() {
                       </div>
                     </div>
                     {/* Action buttons row on catalog card */}
-                    <div className="flex items-center justify-end gap-1 pt-2" onClick={(e) => e.stopPropagation()}>
-                      {canEditCandidate(cand) && (
-                        <>
-                          <button
-                            onClick={() => openEditModal(cand)}
-                            title="Edit candidate"
-                            className="p-1.5 border border-rule bg-white text-ink-muted hover:text-ink hover:border-ink transition-all inline-flex"
-                          >
-                            <Edit2 className="w-3 h-3" />
-                          </button>
-                          <button
-                            onClick={(e) => handleDuplicateCandidate(cand, e)}
-                            title="Duplicate file"
-                            className="p-1.5 border border-rule bg-white text-ink-muted hover:text-ink hover:border-ink transition-all inline-flex"
-                          >
-                            <Copy className="w-3 h-3" />
-                          </button>
-                          <button
-                            onClick={() => setDeleteId(cand.id)}
-                            title="Purge record"
-                            className="p-1.5 border border-rule bg-white text-danger-brick hover:bg-danger-brick/10 hover:border-danger-brick transition-all inline-flex"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        </>
+                    <div className="flex items-center justify-between gap-1 pt-2" onClick={(e) => e.stopPropagation()}>
+                      {onViewProfile && (
+                        <button
+                          onClick={() => onViewProfile(cand.id)}
+                          className="text-[9px] font-mono font-bold text-accent-teal hover:underline uppercase"
+                        >
+                          VIEW PROFILE →
+                        </button>
                       )}
+                      <div className="flex items-center gap-1 ml-auto">
+                        {canEditCandidate(cand) && (
+                          <>
+                            <button
+                              onClick={() => openEditModal(cand)}
+                              title="Edit candidate"
+                              className="p-1.5 border border-rule bg-white text-ink-muted hover:text-ink hover:border-ink transition-all inline-flex"
+                            >
+                              <Edit2 className="w-3 h-3" />
+                            </button>
+                            <button
+                              onClick={(e) => handleDuplicateCandidate(cand, e)}
+                              title="Duplicate file"
+                              className="p-1.5 border border-rule bg-white text-ink-muted hover:text-ink hover:border-ink transition-all inline-flex"
+                            >
+                              <Copy className="w-3 h-3" />
+                            </button>
+                            <button
+                              onClick={() => setDeleteId(cand.id)}
+                              title="Purge record"
+                              className="p-1.5 border border-rule bg-white text-danger-brick hover:bg-danger-brick/10 hover:border-danger-brick transition-all inline-flex"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </div>
                   </div>
                 );
@@ -716,6 +746,14 @@ export default function Candidates() {
                           {renderRubberStamp(cand.applicationStatus)}
                         </td>
                         <td className="p-4 text-right space-x-1" onClick={(e) => e.stopPropagation()}>
+                          {onViewProfile && (
+                            <button
+                              onClick={() => onViewProfile(cand.id)}
+                              className="text-[9px] font-mono font-bold text-accent-teal hover:underline uppercase mr-2"
+                            >
+                              PROFILE
+                            </button>
+                          )}
                           {canEditCandidate(cand) ? (
                             <>
                               <button
@@ -752,6 +790,44 @@ export default function Candidates() {
             </div>
           )}
         </div>
+
+        {/* ── Pagination Controls ── */}
+        {totalPages > 1 && (
+          <div className="lg:col-span-8 flex items-center justify-between pt-2">
+            <span className="font-mono text-[10px] text-ink-muted">
+              Page {currentPage} of {totalPages} · {totalCandidates} total candidates
+            </span>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+                className="px-3 py-1.5 border border-rule bg-surface text-xs font-mono font-bold text-ink-muted hover:text-ink hover:border-ink disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+              >
+                ← PREV
+              </button>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map(pg => (
+                <button
+                  key={pg}
+                  onClick={() => setCurrentPage(pg)}
+                  className={`w-8 h-8 border text-xs font-mono font-bold transition-all ${
+                    pg === currentPage
+                      ? "border-accent-teal bg-accent-teal text-white"
+                      : "border-rule bg-surface text-ink-muted hover:text-ink hover:border-ink"
+                  }`}
+                >
+                  {pg}
+                </button>
+              ))}
+              <button
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                disabled={currentPage === totalPages}
+                className="px-3 py-1.5 border border-rule bg-surface text-xs font-mono font-bold text-ink-muted hover:text-ink hover:border-ink disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+              >
+                NEXT →
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Detailed Sourcing & AI Screener Panel */}
         <div className="lg:col-span-4 bg-surface border border-rule p-6" id="details-screening-panel">
