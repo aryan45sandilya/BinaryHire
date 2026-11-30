@@ -239,3 +239,30 @@ Made with ☕ and a lot of ledger paper.
 **[⬆ Back to top](#)**
 
 </div>
+
+## Access controls and production setup
+
+Public signups receive the Recruiter role. Recruiters can read and change their
+own candidates; administrators manage job postings and all candidates. Hiring
+managers have read access. Protected requests use the account's current role from
+the server database, so deleting an account or changing a role takes effect on the
+next request. Client-supplied candidate ownership fields cannot transfer records.
+
+New passwords use Node's scrypt password hashing. Existing non-demo passwords remain
+compatible; changing a password upgrades its hash. Registration requires 12–128 characters.
+
+Before deploying this version:
+
+1. Set `JWT_SECRET` to at least 32 random characters. The server refuses an absent,
+   short or previously published default production secret. Existing sessions must sign in again.
+2. Use a persistent, private disk for `server-db.json`. This JSON store is intended
+   for a single server process; use a transactional database before scaling to multiple instances.
+3. Seed accounts are available only for local development. Existing accounts using
+   the public demo salt cannot sign in to production. With the server stopped, set
+   `ADMIN_EMAIL`, `ADMIN_PASSWORD` and optionally `ADMIN_NAME` in your local/deployment
+   environment, then run `npm run admin:create`. Use a new email; the command refuses
+   to overwrite existing users. Restart the server and remove the temporary admin variables.
+4. Keep provider keys in deployment environment settings and keep the database out of Git.
+
+Run `npm ci`, `npm run lint`, `npm test` and `npm run build` to verify changes.
+The access tests start a server with a disposable database and make actual HTTP requests.
