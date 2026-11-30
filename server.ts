@@ -47,7 +47,11 @@ loadEnv();
 const DB_PATH = path.join(process.cwd(), "server-db.json");
 
 // Secret for signing JWT-like secure session tokens
-const JWT_SECRET = process.env.JWT_SECRET || "binaryhire_default_secure_jwt_secret_key_2026";
+const configuredSecret = process.env.JWT_SECRET?.trim();
+if (process.env.NODE_ENV === "production" && (!configuredSecret || configuredSecret.length < 32 || configuredSecret === "binaryhire_default_secure_jwt_secret_key_2026")) {
+  throw new Error("Set JWT_SECRET to a random secret of at least 32 characters before starting production.");
+}
+const JWT_SECRET = configuredSecret || crypto.randomBytes(32).toString("hex");
 
 // Initialize Groq API Client
 const GROQ_API_KEY = process.env.GROQ_API_KEY;
@@ -74,7 +78,7 @@ interface DBStructure {
 
 // Create initial Seed Data if DB doesn't exist
 const INITIAL_SEED: DBStructure = {
-  users: [
+  users: process.env.NODE_ENV === "production" ? [] : [
     {
       id: "user-admin-1",
       email: "aryan45sandilya@gmail.com",
@@ -245,8 +249,8 @@ function getDB(): DBStructure {
     const raw = fs.readFileSync(DB_PATH, "utf-8");
     return JSON.parse(raw);
   } catch (err) {
-    console.error("Error reading database file, resetting to seed...", err);
-    return INITIAL_SEED;
+    console.error("Could not read database file; refusing to replace existing data.", err);
+    throw new Error("Database is unavailable");
   }
 }
 
@@ -276,7 +280,8 @@ function addLog(userId: string, userName: string, action: string, targetType: an
 
 // Setup Express
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT || 3000);
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw new Error("PORT must be an integer between 1 and 65535");
 
 // Multer — memory storage for PDF parsing (no disk write needed)
 const upload = multer({
@@ -327,11 +332,13 @@ function verifyToken(token: string): any {
   hmac.update(`${headerB64}.${payloadB64}`);
   const expectedSignature = hmac.digest("base64url");
 
-  if (signature !== expectedSignature) return null;
+  const received = Buffer.from(signature);
+  const expected = Buffer.from(expectedSignature);
+  if (received.length !== expected.length || !crypto.timingSafeEqual(received, expected)) return null;
 
   try {
     const payload = JSON.parse(Buffer.from(payloadB64, "base64url").toString());
-    if (payload.exp && Math.floor(Date.now() / 1000) > payload.exp) {
+    if (typeof payload.id !== "string" || typeof payload.exp !== "number" || !Number.isFinite(payload.exp) || Math.floor(Date.now() / 1000) >= payload.exp) {
       return null; // expired
     }
     return payload;
@@ -351,16 +358,29 @@ function authenticate(req: any, res: any, next: any) {
   if (!decoded) {
     return res.status(401).json({ error: "Invalid or expired session token" });
   }
-  req.user = decoded;
+  const user = getDB().users.find((entry) => entry.id === decoded.id);
+  if (!user) return res.status(401).json({ error: "Account no longer exists" });
+  req.user = { id: user.id, name: user.name, email: user.email, role: user.role };
   next();
+}
+
+function requireRole(...roles: string[]) {
+  return (req: any, res: any, next: any) => {
+    if (!roles.includes(req.user.role)) return res.status(403).json({ error: "Permission denied" });
+    next();
+  };
+}
+
+function canManageCandidate(user: any, candidate: any) {
+  return user.role === "Admin" || (user.role === "Recruiter" && candidate.recruiterId === user.id);
 }
 
 // ================= AUTH ENDPOINTS =================
 
 app.post("/api/auth/register", (req, res) => {
-  const { email, password, name, role, department } = req.body;
-  if (!email || !password || !name) {
-    return res.status(400).json({ error: "Missing required register fields" });
+  const { email, password, name, department } = req.body;
+  if (typeof email !== "string" || typeof password !== "string" || typeof name !== "string" || password.length < 12 || password.length > 128 || !email.includes("@") || !name.trim()) {
+    return res.status(400).json({ error: "Enter a name, email and password containing 12 to 128 characters" });
   }
 
   const db = getDB();
@@ -370,7 +390,7 @@ app.post("/api/auth/register", (req, res) => {
   }
 
   const salt = crypto.randomBytes(16).toString("hex");
-  const passwordHash = crypto.pbkdf2Sync(password, salt, 1000, 64, "sha512").toString("hex");
+  const passwordHash = crypto.scryptSync(password, salt, 64).toString("hex");
 
   const newUser = {
     id: `user-${Date.now()}`,
@@ -378,7 +398,8 @@ app.post("/api/auth/register", (req, res) => {
     name,
     passwordHash,
     salt,
-    role: role || "Recruiter",
+    passwordAlgorithm: "scrypt",
+    role: "Recruiter",
     department: department || "General HR",
     avatar: `https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=120`,
     createdAt: new Date().toISOString(),
@@ -397,7 +418,7 @@ app.post("/api/auth/register", (req, res) => {
 
 app.post("/api/auth/login", (req, res) => {
   const { email, password } = req.body;
-  if (!email || !password) {
+  if (typeof email !== "string" || typeof password !== "string" || !email || !password || password.length > 128) {
     return res.status(400).json({ error: "Email and password are required" });
   }
 
@@ -407,7 +428,12 @@ app.post("/api/auth/login", (req, res) => {
     return res.status(401).json({ error: "Invalid email or password combination" });
   }
 
-  const hash = crypto.pbkdf2Sync(password, user.salt, 1000, 64, "sha512").toString("hex");
+  if (process.env.NODE_ENV === "production" && user.salt === "default-salt") {
+    return res.status(401).json({ error: "Demo accounts are disabled in production" });
+  }
+  const hash = user.passwordAlgorithm === "scrypt"
+    ? crypto.scryptSync(password, user.salt, 64).toString("hex")
+    : crypto.pbkdf2Sync(password, user.salt, 1000, 64, "sha512").toString("hex");
   if (hash !== user.passwordHash) {
     return res.status(401).json({ error: "Invalid email or password combination" });
   }
@@ -443,10 +469,14 @@ app.put("/api/auth/settings", authenticate, (req: any, res) => {
   if (department) user.department = department;
   if (avatar) user.avatar = avatar;
 
+  if (password && (typeof password !== "string" || password.length < 12 || password.length > 128)) {
+    return res.status(400).json({ error: "Password must contain 12 to 128 characters" });
+  }
   if (password) {
     const salt = crypto.randomBytes(16).toString("hex");
     user.salt = salt;
-    user.passwordHash = crypto.pbkdf2Sync(password, salt, 1000, 64, "sha512").toString("hex");
+    user.passwordHash = crypto.scryptSync(password, salt, 64).toString("hex");
+    user.passwordAlgorithm = "scrypt";
   }
 
   db.users[userIdx] = user;
@@ -478,7 +508,7 @@ app.get("/api/jobs", (req, res) => {
   });
 });
 
-app.post("/api/jobs", authenticate, (req: any, res) => {
+app.post("/api/jobs", authenticate, requireRole("Admin"), (req: any, res) => {
   const { title, department, employmentType, salaryRange, description, requiredSkills, hiringManager, vacancies, status, location, experienceRequired } = req.body;
   if (!title || !department || !employmentType) {
     return res.status(400).json({ error: "Missing core job role information" });
@@ -509,12 +539,12 @@ app.post("/api/jobs", authenticate, (req: any, res) => {
   res.status(201).json(newJob);
 });
 
-app.put("/api/jobs/:id", authenticate, (req: any, res) => {
+app.put("/api/jobs/:id", authenticate, requireRole("Admin"), (req: any, res) => {
   const db = getDB();
   const index = db.jobs.findIndex((j) => j.id === req.params.id);
   if (index === -1) return res.status(404).json({ error: "Job role not found" });
 
-  const updatedJob = { ...db.jobs[index], ...req.body };
+  const updatedJob = { ...db.jobs[index], ...req.body, id: db.jobs[index].id, createdAt: db.jobs[index].createdAt };
   db.jobs[index] = updatedJob;
   saveDB(db);
 
@@ -523,7 +553,7 @@ app.put("/api/jobs/:id", authenticate, (req: any, res) => {
   res.json(updatedJob);
 });
 
-app.delete("/api/jobs/:id", authenticate, (req: any, res) => {
+app.delete("/api/jobs/:id", authenticate, requireRole("Admin"), (req: any, res) => {
   const db = getDB();
   const index = db.jobs.findIndex((j) => j.id === req.params.id);
   if (index === -1) return res.status(404).json({ error: "Job role not found" });
@@ -539,23 +569,24 @@ app.delete("/api/jobs/:id", authenticate, (req: any, res) => {
 
 // ================= CANDIDATE ENDPOINTS =================
 
-app.get("/api/candidates", (req, res) => {
+app.get("/api/candidates", authenticate, (req: any, res) => {
   const db = getDB();
+  const candidates = req.user.role === "Recruiter" ? db.candidates.filter((c) => c.recruiterId === req.user.id) : db.candidates;
   const page = parseInt(req.query.page as string) || 1;
   const limit = parseInt(req.query.limit as string) || 0; // 0 = all
-  if (limit === 0) return res.json(db.candidates);
+  if (limit === 0) return res.json(candidates);
   const start = (page - 1) * limit;
-  const paginated = db.candidates.slice(start, start + limit);
+  const paginated = candidates.slice(start, start + limit);
   res.json({
     data: paginated,
-    total: db.candidates.length,
+    total: candidates.length,
     page,
     limit,
-    totalPages: Math.ceil(db.candidates.length / limit),
+    totalPages: Math.ceil(candidates.length / limit),
   });
 });
 
-app.post("/api/candidates", authenticate, (req: any, res) => {
+app.post("/api/candidates", authenticate, requireRole("Admin", "Recruiter"), (req: any, res) => {
   const { name, email, phone, experience, skills, currentCompany, currentSalary, expectedSalary, noticePeriod, resumeText, linkedIn, gitHub, portfolio, notes, applicationStatus, interviewDate } = req.body;
   
   if (!name || !email) {
@@ -595,15 +626,18 @@ app.post("/api/candidates", authenticate, (req: any, res) => {
   res.status(201).json(newCandidate);
 });
 
-app.put("/api/candidates/:id", authenticate, (req: any, res) => {
+app.put("/api/candidates/:id", authenticate, requireRole("Admin", "Recruiter"), (req: any, res) => {
   const db = getDB();
   const index = db.candidates.findIndex((c) => c.id === req.params.id);
   if (index === -1) return res.status(404).json({ error: "Candidate profile not found" });
+  if (!canManageCandidate(req.user, db.candidates[index])) return res.status(403).json({ error: "Permission denied" });
 
   const currentStatus = db.candidates[index].applicationStatus;
   const newStatus = req.body.applicationStatus;
 
-  const updatedCandidate = { ...db.candidates[index], ...req.body };
+  const existing = db.candidates[index];
+  const updatedCandidate = { ...existing, ...req.body, id: existing.id,
+    recruiterId: existing.recruiterId, recruiterName: existing.recruiterName, createdAt: existing.createdAt };
   db.candidates[index] = updatedCandidate;
   saveDB(db);
 
@@ -617,10 +651,11 @@ app.put("/api/candidates/:id", authenticate, (req: any, res) => {
   res.json(updatedCandidate);
 });
 
-app.delete("/api/candidates/:id", authenticate, (req: any, res) => {
+app.delete("/api/candidates/:id", authenticate, requireRole("Admin", "Recruiter"), (req: any, res) => {
   const db = getDB();
   const index = db.candidates.findIndex((c) => c.id === req.params.id);
   if (index === -1) return res.status(404).json({ error: "Candidate profile not found" });
+  if (!canManageCandidate(req.user, db.candidates[index])) return res.status(403).json({ error: "Permission denied" });
 
   const candName = db.candidates[index].name;
   db.candidates.splice(index, 1);
@@ -631,10 +666,11 @@ app.delete("/api/candidates/:id", authenticate, (req: any, res) => {
   res.json({ success: true, message: "Candidate successfully deleted" });
 });
 
-app.post("/api/candidates/:id/favorite", authenticate, (req: any, res) => {
+app.post("/api/candidates/:id/favorite", authenticate, requireRole("Admin", "Recruiter"), (req: any, res) => {
   const db = getDB();
   const index = db.candidates.findIndex((c) => c.id === req.params.id);
   if (index === -1) return res.status(404).json({ error: "Candidate profile not found" });
+  if (!canManageCandidate(req.user, db.candidates[index])) return res.status(403).json({ error: "Permission denied" });
 
   db.candidates[index].isFavorite = !db.candidates[index].isFavorite;
   saveDB(db);
@@ -645,14 +681,14 @@ app.post("/api/candidates/:id/favorite", authenticate, (req: any, res) => {
   res.json(db.candidates[index]);
 });
 
-app.get("/api/logs", authenticate, (req, res) => {
+app.get("/api/logs", authenticate, (req: any, res) => {
   const db = getDB();
-  res.json(db.logs);
+  res.json(req.user.role === "Admin" ? db.logs : db.logs.filter((log) => log.userId === req.user.id));
 });
 
 // ================= RESUME UPLOAD ENDPOINT =================
 
-app.post("/api/upload/resume", authenticate, upload.single("resume"), async (req: any, res) => {
+app.post("/api/upload/resume", authenticate, requireRole("Admin", "Recruiter"), upload.single("resume"), async (req: any, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: "No PDF file uploaded" });
@@ -679,7 +715,7 @@ app.post("/api/upload/resume", authenticate, upload.single("resume"), async (req
 // ================= AI CAPABILITIES (GEMINI) =================
 
 // Smart Candidate Screening API
-app.post("/api/ai/screen", authenticate, async (req: any, res) => {
+app.post("/api/ai/screen", authenticate, requireRole("Admin", "Recruiter"), async (req: any, res) => {
   const { candidateId, jobRoleId, customResume, customJobDescription } = req.body;
   const db = getDB();
 
@@ -690,6 +726,8 @@ app.post("/api/ai/screen", authenticate, async (req: any, res) => {
 
   if (candidateId) {
     const candidate = db.candidates.find((c) => c.id === candidateId);
+    if (!candidate) return res.status(404).json({ error: "Candidate profile not found" });
+    if (!canManageCandidate(req.user, candidate)) return res.status(403).json({ error: "Permission denied" });
     if (candidate) {
       candidateName = candidate.name;
       candidateText = `Name: ${candidate.name}\nExperience: ${candidate.experience} years\nSkills: ${candidate.skills.join(", ")}\nCurrent Salary: ${candidate.currentSalary}\nNotes: ${candidate.notes}\nResume Details:\n${candidate.resumeText}`;
@@ -786,7 +824,8 @@ Respond with a strictly formatted JSON object matching the following TypeScript 
 
 // Smart AI Pipeline Insights Dashboard Widget
 app.post("/api/ai/insights", authenticate, async (req: any, res) => {
-  const db = getDB();
+  const stored = getDB();
+  const db = { ...stored, candidates: req.user.role === "Recruiter" ? stored.candidates.filter((c) => c.recruiterId === req.user.id) : stored.candidates };
   
   const totalCandidates = db.candidates.length;
   const interviewing = db.candidates.filter((c) => c.applicationStatus === "Interviewing").length;

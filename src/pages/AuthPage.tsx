@@ -26,7 +26,7 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
-  const [role, setRole] = useState("Recruiter");
+  const role = "Recruiter";
   const [department, setDepartment] = useState("");
   
   // States
@@ -161,19 +161,7 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-mono font-bold text-ink mb-1 uppercase text-[10px]">Portal Role</label>
-                    <select
-                      value={role}
-                      onChange={(e) => setRole(e.target.value)}
-                      className="w-full px-3 py-2.5 border border-rule rounded-none bg-canvas text-ink text-xs focus:outline-none focus:border-accent-teal cursor-pointer"
-                    >
-                      <option value="Recruiter">Recruiter</option>
-                      <option value="Admin">Administrator</option>
-                      <option value="HiringManager">Hiring Manager</option>
-                    </select>
-                  </div>
+                <div>
                   <div>
                     <label className="block font-mono font-bold text-ink mb-1 uppercase text-[10px]">Department</label>
                     <input
@@ -211,7 +199,7 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
                 {mode === "login" && (
                   <button
                     type="button"
-                    onClick={() => alert("Credentials can be reset via Settings once logged in. Standard login is password123")}
+                    onClick={() => alert("Ask your administrator for account recovery.")}
                     className="text-[9px] font-mono text-accent-teal hover:underline font-bold uppercase"
                   >
                     FORGOT PASSKEY?
@@ -228,6 +216,8 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
                   placeholder="••••••••"
                   autoComplete="new-password"
                   name="bh-password-field"
+                  minLength={mode === "login" ? undefined : 12}
+                  maxLength={128}
                   className="w-full pl-9 pr-10 py-2.5 border border-rule rounded-none bg-canvas text-ink text-xs focus:outline-none focus:border-accent-teal"
                 />
                 <button
@@ -308,7 +298,7 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
               <br />
               Email: <span className="font-semibold text-accent-mustard">aryan45sandilya@gmail.com</span>
               <br />
-              Password: <span className="font-semibold text-accent-mustard">password123</span>
+              Local demo only. Production demo accounts are disabled.
             </div>
           )}
         </div>
